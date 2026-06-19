@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soqor</title>
+<style>
+  :root{
+    --sky-900:#0B1220; --sky-800:#121B2E; --sky-700:#1B2740; --line:#243150;
+    --falcon:#FF7A3D; --falcon-dim:#C4582A; --ice:#EAF1FF; --mist:#8FA0C2;
+    --bubble-mine:#1F3A66; --bubble-theirs:#1B2740;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--sky-900);color:var(--ice);height:100vh;overflow:hidden;}
+
+  /* AUTH SCREEN */
+  .auth-screen{height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;}
+  .auth-box{background:var(--sky-800);border:1px solid var(--line);border-radius:14px;padding:32px;width:340px;}
+  .auth-box h2{margin:0 0 4px;font-family:Georgia,serif;font-size:24px;}
+  .auth-box h2 span{color:var(--falcon);}
+  .auth-box p{color:var(--mist);font-size:13px;margin:0 0 18px;}
+  .auth-box input{width:100%;padding:10px 12px;margin-bottom:10px;background:var(--sky-700);border:1px solid var(--line);border-radius:8px;color:var(--ice);font-size:14px;}
+  .auth-box button{width:100%;padding:11px;background:var(--falcon);border:none;border-radius:8px;color:var(--sky-900);font-weight:700;cursor:pointer;font-size:14px;}
+  .auth-switch{text-align:center;font-size:12.5px;color:var(--mist);margin-top:10px;cursor:pointer;}
+  .auth-switch span{color:var(--falcon);}
+  .auth-error{color:#FF8A7A;font-size:12.5px;margin-bottom:8px;min-height:14px;}
+
+  .app{display:none;height:100vh;max-width:1100px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);}
+  .app.show{display:flex;}
+  .sidebar{width:340px;flex-shrink:0;background:var(--sky-800);border-right:1px solid var(--line);display:flex;flex-direction:column;}
+  .brand{display:flex;align-items:center;gap:10px;padding:18px 16px;border-bottom:1px solid var(--line);}
+  .brand-name{font-family:Georgia,serif;font-size:22px;font-weight:700;}
+  .brand-name span{color:var(--falcon);}
+  .brand-sub{font-size:11px;color:var(--mist);text-transform:uppercase;letter-spacing:1.5px;}
+  .me-row{margin-left:auto;font-size:11.5px;color:var(--mist);cursor:pointer;}
+  .tabs{display:flex;border-bottom:1px solid var(--line);}
+  .tab{flex:1;text-align:center;padding:11px 0;font-size:12.5px;color:var(--mist);cursor:pointer;border-bottom:2px solid transparent;}
+  .tab.active{color:var(--falcon);border-bottom-color:var(--falcon);}
+  .search{margin:12px 16px;padding:9px 12px;background:var(--sky-700);border:1px solid var(--line);border-radius:8px;color:var(--ice);font-size:13px;}
+  .chat-list,.status-list{flex:1;overflow-y:auto;}
+  .chat-item,.status-item{display:flex;gap:12px;padding:12px 16px;cursor:pointer;}
+  .chat-item:hover,.status-item:hover{background:var(--sky-700);}
+  .chat-item.active{background:var(--sky-700);border-left:3px solid var(--falcon);}
+  .avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--falcon),var(--falcon-dim));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:var(--sky-900);flex-shrink:0;}
+  .ring{width:46px;height:46px;border-radius:50%;padding:2px;background:conic-gradient(var(--falcon) 0deg 300deg,var(--line) 300deg 360deg);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .ring.seen{background:var(--line);}
+  .ring .avatar{width:100%;height:100%;font-size:14px;}
+  .chat-meta{flex:1;min-width:0;}
+  .chat-top{display:flex;justify-content:space-between;align-items:baseline;}
+  .chat-name,.status-name{font-size:14.5px;font-weight:600;}
+  .chat-time,.status-time{font-size:11px;color:var(--mist);}
+  .chat-preview{font-size:12.5px;color:var(--mist);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+  .main{flex:1;display:flex;flex-direction:column;}
+  .thread-header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--sky-800);}
+  .thread-name{font-weight:600;font-size:15px;}
+  .thread-status{font-size:11.5px;color:var(--falcon);}
+  .messages{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:10px;}
+  .msg{max-width:62%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.45;}
+  .msg.theirs{align-self:flex-start;background:var(--bubble-theirs);border-bottom-left-radius:4px;}
+  .msg.mine{align-self:flex-end;background:var(--bubble-mine);border-bottom-right-radius:4px;}
+  .msg-time{display:block;font-size:10px;color:var(--mist);margin-top:4px;text-align:right;}
+  .msg.image{padding:4px;} .msg.image img{max-width:260px;border-radius:10px;display:block;}
+  .msg.voice{display:flex;align-items:center;gap:8px;min-width:180px;}
+  .voice-play{width:30px;height:30px;border-radius:50%;background:var(--falcon);border:none;color:var(--sky-900);cursor:pointer;}
+  .typing{align-self:flex-start;display:flex;gap:4px;padding:10px 14px;background:var(--bubble-theirs);border-radius:14px;}
+  .typing span{width:6px;height:6px;border-radius:50%;background:var(--mist);animation:bounce 1.1s infinite;}
+  .typing span:nth-child(2){animation-delay:.15s;} .typing span:nth-child(3){animation-delay:.3s;}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-4px);}}
+  .composer{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--line);background:var(--sky-800);position:relative;}
+  .composer input{flex:1;background:var(--sky-700);border:1px solid var(--line);border-radius:20px;padding:10px 16px;color:var(--ice);font-size:14px;outline:none;}
+  .composer input:focus{border-color:var(--falcon);}
+  .icon-btn{width:38px;height:38px;border-radius:50%;border:none;background:none;color:var(--mist);cursor:pointer;font-size:18px;flex-shrink:0;}
+  .icon-btn:hover{color:var(--falcon);background:var(--sky-700);}
+  .mic-btn.recording{color:#fff;background:#E0453A;}
+  .send-btn{width:40px;height:40px;border-radius:50%;border:none;background:var(--falcon);color:var(--sky-900);cursor:pointer;flex-shrink:0;}
+  .recording-bar{display:none;align-items:center;gap:10px;padding:14px 20px;background:var(--sky-800);border-top:1px solid var(--line);font-size:13.5px;}
+  .recording-bar.active{display:flex;}
+  .rec-dot{width:10px;height:10px;border-radius:50%;background:#E0453A;animation:pulse 1s infinite;}
+  @keyframes pulse{50%{opacity:.4;}}
+  .empty-state{flex:1;display:flex;align-items:center;justify-content:center;color:var(--mist);font-size:13.5px;flex-direction:column;gap:8px;}
+  .status-viewer{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:50;}
+  .status-viewer.open{display:flex;}
+  .status-viewer img{max-width:100%;max-height:100%;object-fit:contain;}
+  .status-viewer-close{position:absolute;top:22px;right:14px;color:#fff;font-size:22px;background:none;border:none;cursor:pointer;}
+  .status-viewer-head{position:absolute;top:24px;left:14px;color:#fff;font-size:13.5px;}
+  ::-webkit-scrollbar{width:8px;} ::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+  .add-status-row{display:flex;gap:12px;padding:12px 16px;cursor:pointer;}
+  .plus-badge{position:relative;}
+  .plus-badge .plus{position:absolute;bottom:-2px;right:-2px;width:18px;height:18px;border-radius:50%;background:var(--falcon);color:var(--sky-900);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--sky-800);}
+</style>
+</head>
+<body>
+
+<div class="auth-screen" id="authScreen">
+  <div class="auth-box">
+    <h2>Soq<span>or</span></h2>
+    <p id="authSubtitle">Sign in to keep messaging</p>
+    <div class="auth-error" id="authError"></div>
+    <input id="displayNameInput" placeholder="Display name" style="display:none;">
+    <input id="usernameInput" placeholder="Username">
+    <input id="passwordInput" type="password" placeholder="Password">
+    <button id="authSubmitBtn">Sign in</button>
+    <div class="auth-switch" id="authSwitch">New here? <span>Create an account</span></div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <div class="sidebar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M2 12 L12 3 L22 12 L16 12 L16 21 L8 21 L8 12 Z" fill="#FF7A3D"/></svg>
+      <div><div class="brand-name">Soq<span>or</span></div><div class="brand-sub">fast as flight</div></div>
+      <div class="me-row" id="logoutBtn">Log out</div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-tab="chats">Chats</div>
+      <div class="tab" data-tab="status">Status</div>
+    </div>
+    <input class="search" id="searchBox" placeholder="Search people or chats">
+    <div class="chat-list" id="chatList"></div>
+    <div class="status-list" id="statusList" style="display:none;"></div>
+  </div>
+
+  <div class="main" id="mainPanel">
+    <div class="empty-state" id="emptyState">
+      <div>🦅</div>
+      <div>Search a username above to start a conversation</div>
+    </div>
+  </div>
+</div>
+
+<div class="status-viewer" id="statusViewer">
+  <div class="status-viewer-head" id="statusViewerHead"></div>
+  <button class="status-viewer-close" id="statusViewerClose">✕</button>
+  <img id="statusViewerImg" src="" alt="">
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const API = '';
+let token = localStorage.getItem('soqor_token');
+let me = JSON.parse(localStorage.getItem('soqor_me') || 'null');
+let socket = null;
+let activeContact = null; // {id, display_name, username}
+let isRegisterMode = false;
+
+function authHeaders(){ return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+
+/* ---------- AUTH UI ---------- */
+document.getElementById('authSwitch').onclick = () => {
+  isRegisterMode = !isRegisterMode;
+  document.getElementById('displayNameInput').style.display = isRegisterMode ? 'block' : 'none';
+  document.getElementById('authSubtitle').textContent = isRegisterMode ? 'Create your account' : 'Sign in to keep messaging';
+  document.getElementById('authSubmitBtn').textContent = isRegisterMode ? 'Create account' : 'Sign in';
+  document.getElementById('authSwitch').innerHTML = isRegisterMode
+    ? 'Already have an account? <span>Sign in</span>'
+    : 'New here? <span>Create an account</span>';
+  document.getElementById('authError').textContent = '';
+};
+
+document.getElementById('authSubmitBtn').onclick = async () => {
+  const username = document.getElementById('usernameInput').value.trim();
+  const password = document.getElementById('passwordInput').value;
+  const displayName = document.getElementById('displayNameInput').value.trim();
+  const errEl = document.getElementById('authError');
+  errEl.textContent = '';
+  if(!username || !password){ errEl.textContent = 'Enter a username and password.'; return; }
+  try{
+    const res = await fetch(`${API}/api/${isRegisterMode ? 'register' : 'login'}`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ username, password, displayName })
+    });
+    const data = await res.json();
+    if(!res.ok){ errEl.textContent = data.error || 'Something went wrong'; return; }
+    token = data.token; me = data.user;
+    localStorage.setItem('soqor_token', token);
+    localStorage.setItem('soqor_me', JSON.stringify(me));
+    enterApp();
+  }catch(e){ errEl.textContent = 'Could not reach the server.'; }
+};
+
+document.getElementById('logoutBtn').onclick = () => {
+  localStorage.removeItem('soqor_token'); localStorage.removeItem('soqor_me');
+  location.reload();
+};
+
+/* ---------- APP ENTRY ---------- */
+function enterApp(){
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  connectSocket();
+  loadConversations();
+}
+
+function connectSocket(){
+  socket = io({ auth: { token } });
+  socket.on('message:new', (msg) => {
+    if(activeContact && (msg.sender_id === activeContact.id)) {
+      appendMessage(msg);
+      scrollMessagesToBottom();
+    }
+    loadConversations();
+  });
+  socket.on('typing', ({fromUserId}) => {
+    if(activeContact && fromUserId === activeContact.id) showTypingBubble();
+  });
+}
+
+/* ---------- TABS ---------- */
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const which = t.dataset.tab;
+    document.getElementById('chatList').style.display = which==='chats' ? 'block' : 'none';
+    document.getElementById('statusList').style.display = which==='status' ? 'block' : 'none';
+    if(which==='status') loadStatuses();
+  };
+});
+
+/* ---------- SEARCH / CONVERSATIONS ---------- */
+let searchTimer = null;
+document.getElementById('searchBox').addEventListener('input', (e) => {
+  clearTimeout(searchTimer);
+  const q = e.target.value.trim();
+  searchTimer = setTimeout(() => { q ? searchUsers(q) : loadConversations(); }, 250);
+});
+
+async function loadConversations(){
+  const res = await fetch(`${API}/api/conversations`, { headers: authHeaders() });
+  const convos = await res.json();
+  const list = document.getElementById('chatList');
+  list.innerHTML = '';
+  if(!convos.length){
+    list.innerHTML = `<div style="padding:16px;color:var(--mist);font-size:13px;">No conversations yet — search a username above to message a friend.</div>`;
+    return;
+  }
+  convos.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'chat-item' + (activeContact && activeContact.id===c.other_id ? ' active' : '');
+    const preview = c.kind === 'text' ? c.body : (c.kind === 'image' ? '📷 Photo' : '🎤 Voice message');
+    div.innerHTML = `
+      <div class="avatar">${initials(c.display_name)}</div>
+      <div class="chat-meta">
+        <div class="chat-top"><span class="chat-name">${c.display_name}</span><span class="chat-time">${timeAgo(c.created_at)}</span></div>
+        <div class="chat-preview">${preview || ''}</div>
+      </div>`;
+    div.onclick = () => openChat({ id: c.other_id, display_name: c.display_name, username: c.username });
+    list.appendChild(div);
+  });
+}
+
+async function searchUsers(q){
+  const res = await fetch(`${API}/api/users?q=${encodeURIComponent(q)}`, { headers: authHeaders() });
+  const users = await res.json();
+  const list = document.getElementById('chatList');
+  list.innerHTML = '';
+  if(!users.length){ list.innerHTML = `<div style="padding:16px;color:var(--mist);font-size:13px;">No matching users.</div>`; return; }
+  users.forEach(u => {
+    const div = document.createElement('div');
+    div.className = 'chat-item';
+    div.innerHTML = `<div class="avatar">${initials(u.display_name)}</div>
+      <div class="chat-meta"><div class="chat-top"><span class="chat-name">${u.display_name}</span></div>
+      <div class="chat-preview">@${u.username}</div></div>`;
+    div.onclick = () => { openChat(u); document.getElementById('searchBox').value=''; loadConversations(); };
+    list.appendChild(div);
+  });
+}
+
+function initials(name){ return (name||'?').charAt(0).toUpperCase(); }
+function timeAgo(iso){
+  if(!iso) return '';
+  const diff = (Date.now() - new Date(iso).getTime())/1000;
+  if(diff < 60) return 'now';
+  if(diff < 3600) return Math.floor(diff/60)+'m';
+  if(diff < 86400) return Math.floor(diff/3600)+'h';
+  return new Date(iso).toLocaleDateString();
+}
+
+/* ---------- CHAT THREAD ---------- */
+function buildThreadUI(){
+  document.getElementById('mainPanel').innerHTML = `
+    <div class="thread-header">
+      <div class="avatar" id="threadAvatar"></div>
+      <div><div class="thread-name" id="threadName"></div><div class="thread-status" id="threadStatus">@${activeContact.username}</div></div>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="recording-bar" id="recordingBar">
+      <span class="rec-dot"></span><span id="recTimer">0:00</span>
+      <span style="color:var(--mist)">Recording voice message…</span>
+      <button class="icon-btn" id="cancelRecBtn" style="margin-left:auto;">✕</button>
+    </div>
+    <div class="composer">
+      <button class="icon-btn" id="galleryBtn" title="Photo">📎</button>
+      <input type="file" id="galleryInput" accept="image/*" style="display:none;">
+      <input id="msgInput" placeholder="Type a message..." autocomplete="off">
+      <button class="icon-btn mic-btn" id="micBtn" title="Voice message">🎤</button>
+      <button class="send-btn" id="sendBtn">➤</button>
+    </div>`;
+  document.getElementById('threadAvatar').textContent = initials(activeContact.display_name);
+  document.getElementById('threadName').textContent = activeContact.display_name;
+
+  document.getElementById('sendBtn').onclick = sendTextMessage;
+  document.getElementById('msgInput').addEventListener('keydown', e => { if(e.key==='Enter') sendTextMessage(); });
+  document.getElementById('msgInput').addEventListener('input', () => {
+    socket.emit('typing', { toUserId: activeContact.id });
+  });
+  document.getElementById('galleryBtn').onclick = () => document.getElementById('galleryInput').click();
+  document.getElementById('galleryInput').addEventListener('change', handleImagePick);
+  document.getElementById('micBtn').onclick = toggleRecording;
+  document.getElementById('cancelRecBtn').onclick = () => stopRecording(false);
+}
+
+async function openChat(contact){
+  activeContact = contact;
+  buildThreadUI();
+  const res = await fetch(`${API}/api/messages/${contact.id}`, { headers: authHeaders() });
+  const msgs = await res.json();
+  const box = document.getElementById('messages');
+  box.innerHTML = '';
+  msgs.forEach(appendMessage);
+  scrollMessagesToBottom();
+}
+
+function appendMessage(m){
+  const box = document.getElementById('messages');
+  if(!box) return;
+  const mine = m.sender_id === me.id;
+  const div = document.createElement('div');
+  const time = new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  if(m.kind === 'image'){
+    div.className = 'msg image ' + (mine?'mine':'theirs');
+    div.innerHTML = `<img src="${m.media_url}"><span class="msg-time">${time}</span>`;
+  } else if(m.kind === 'voice'){
+    div.className = 'msg voice ' + (mine?'mine':'theirs');
+    div.innerHTML = `<button class="voice-play">▶</button><span style="font-size:11px;color:var(--mist)">0:${String(m.duration_seconds||0).padStart(2,'0')}</span>`;
+    div.querySelector('.voice-play').onclick = (e) => {
+      const audio = new Audio(m.media_url); audio.play();
+      e.target.textContent='❚❚'; audio.onended=()=>e.target.textContent='▶';
+    };
+  } else {
+    div.className = 'msg ' + (mine?'mine':'theirs');
+    div.innerHTML = `${escapeHtml(m.body)}<span class="msg-time">${time}</span>`;
+  }
+  box.appendChild(div);
+}
+
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+function scrollMessagesToBottom(){ const box=document.getElementById('messages'); if(box) box.scrollTop = box.scrollHeight; }
+
+function showTypingBubble(){
+  const box = document.getElementById('messages');
+  if(!box || document.getElementById('typingBubble')) return;
+  const div = document.createElement('div');
+  div.className='typing'; div.id='typingBubble';
+  div.innerHTML='<span></span><span></span><span></span>';
+  box.appendChild(div); scrollMessagesToBottom();
+  setTimeout(()=>{ div.remove(); }, 2500);
+}
+
+function sendTextMessage(){
+  const input = document.getElementById('msgInput');
+  const body = input.value.trim();
+  if(!body || !activeContact) return;
+  input.value = '';
+  socket.emit('message:send', { toUserId: activeContact.id, kind:'text', body }, (resp) => {
+    if(resp.ok){ appendMessage
